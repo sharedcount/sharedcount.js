@@ -1,25 +1,39 @@
-
 jQuery.sharedCount = function(url, fn) {
-    url = encodeURIComponent(url || location.href);
-    var domain = "//sample.sharedcount.com"; /* SET DOMAIN */
-    var apikey = "" /*API KEY HERE*/
-    var arg = {
-	    data: {
-	    	url : url,
-	    	apikey : apikey
-	    },
-        url: domain,
-        cache: true,
-        dataType: "json"
-    };
-    if ('withCredentials' in new XMLHttpRequest) {
-        arg.success = fn;
+    var settings = jQuery.sharedCount;
+    // A blocked XHR constructor must not silently enable script execution.
+    var cors = "withCredentials" in new XMLHttpRequest();
+    var timeout = settings.timeout;
+    if (timeout === undefined && jQuery.ajaxSettings) {
+        timeout = jQuery.ajaxSettings.timeout;
     }
-    else {
-        var cb = "sc_" + url.replace(/\W/g, '');
+
+    url = String(url || location.href);
+    var arg = {
+        data: {
+            // jQuery serializes both fields. Only legacy URLs need a first pass.
+            url: settings.legacyEncoding ? encodeURIComponent(url) : url,
+            apikey: settings.apikey
+        },
+        url: settings.domain,
+        cache: true,
+        dataType: cors ? "json" : "jsonp",
+        timeout: typeof timeout === "number" && timeout >= 1 && timeout <= 2147483647
+            ? timeout : 30000
+    };
+
+    if (!cors && settings.legacyJsonp) {
+        // Keep the historical callback name independent of query encoding.
+        var callbackUrl = settings.legacyEncoding ? arg.data.url : encodeURIComponent(url);
+        var cb = "sc_" + callbackUrl.replace(/\W/g, "");
         window[cb] = fn;
         arg.jsonpCallback = cb;
-        arg.dataType += "p";
+    } else {
+        arg.success = fn;
     }
     return jQuery.ajax(arg);
 };
+
+jQuery.sharedCount.domain = "//sample.sharedcount.com";
+jQuery.sharedCount.apikey = "";
+jQuery.sharedCount.legacyEncoding = true;
+jQuery.sharedCount.legacyJsonp = true;
