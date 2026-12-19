@@ -1,0 +1,8 @@
+{
+  "name": "sharedcount-legacy-helper",
+  "private": true,
+  "scripts": {
+    "check": "node --check sharedcount.js && node --check test/sharedcount.test.js",
+    "test": "node --test"
+  }
+}
