@@ -1,8 +1,11 @@
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { STATUS_CODES } = require("node:http");
+const { join } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
+const manifest = require("./fixtures/v1/manifest.json");
 const source = readFileSync(require.resolve("../sharedcount.js"), "utf8");
 const page = "https://site.example/a?x=1&y=2#part";
 const callbackName = "sc_https3A2F2Fsiteexample2Fa3Fx3D126y3D223part";
@@ -25,7 +28,12 @@ function load(XMLHttpRequest = CorsXHR) {
             };
             requests.push({
                 options, xhr,
-                respond(body) {
+                respond(body, status = 200) {
+                    xhr.status = status;
+                    xhr.responseText = body;
+                    if (status >= 400) {
+                        return this.reject(status, "error", STATUS_CODES[status]);
+                    }
                     let data = body;
                     if (options.dataType === "json") {
                         try {
@@ -182,6 +190,75 @@ test("timeout respects a global limit, allows overrides and falls back to 30 sec
         sharedCount(page, () => {});
         assert.equal(requests.at(-1).options.timeout, expected);
     }
+});
+
+// The helper only makes lookups. Other endpoints supply response bodies only.
+for (const fixture of manifest.cases) {
+    const body = readFileSync(join(__dirname, "fixtures/v1", fixture.file), "utf8");
+    const input = fixture.request?.query?.url || page;
+
+    test("HTTP 200 fixture: " + fixture.id, () => {
+        const { sharedCount, requests } = load();
+        const received = [];
+        const xhr = sharedCount(input, data => received.push(data));
+        let failure;
+        xhr.fail((response, reason, error) => { failure = { response, reason, error }; });
+
+        // Replay each body as HTTP 200 to isolate JSON handling from HTTP failures.
+        requests[0].respond(body);
+        if (fixture.id === "malformed_json" || fixture.id === "empty_body") {
+            assert.deepEqual(received, []);
+            assert.equal(failure.response, xhr);
+            assert.equal(failure.reason, "parsererror");
+            assert.ok(failure.error instanceof SyntaxError);
+            return;
+        }
+
+        assert.equal(failure, undefined);
+        assert.deepEqual(received, [JSON.parse(body)]);
+        const [payload] = received;
+        if (fixture.id === "domain_whitelist") {
+            assert.ok(Array.isArray(payload.domains));
+            assert.equal(typeof payload.whitelist_domains_enabled, "boolean");
+        } else if (fixture.id === "usage") {
+            const values = Object.values(payload).map(day => day.allow_overages);
+            assert.ok(values.includes(0));
+            assert.ok(values.includes(null));
+            assert.ok(values.every(value => [0, 1, null].includes(value)));
+        } else if (fixture.id === "bulk_submit_invalid_urls") {
+            assert.ok(payload.error["Failed urls"].endsWith(", "));
+        }
+    });
+
+    if (fixture.status !== 200) {
+        test("HTTP " + fixture.status + " fixture: " + fixture.id, () => {
+            const { sharedCount, requests } = load();
+            const xhr = sharedCount(input, assert.fail);
+            const failures = [];
+            xhr.fail((...args) => failures.push(args));
+
+            requests[0].respond(body, fixture.status);
+            assert.equal(failures.length, 1);
+            const [response, reason, error] = failures[0];
+            assert.equal(response, xhr);
+            assert.equal(response.status, fixture.status);
+            assert.equal(response.responseText, body);
+            assert.equal(reason, "error");
+            assert.equal(error, STATUS_CODES[fixture.status]);
+            if (fixture.id === "error_expired_bulk_id") {
+                assert.equal(response.status, 410);
+            }
+        });
+    }
+}
+
+test("usage also passes through allow_overages enabled as integer 1", () => {
+    const { sharedCount, requests } = load();
+    const payload = { "2026-12-26": { allow_overages: 1 } };
+    const received = [];
+    sharedCount(page, data => received.push(data)).fail(assert.fail);
+    requests[0].respond(JSON.stringify(payload));
+    assert.deepEqual(received, [payload]);
 });
 
 test("an API error in a successful JSON response reaches the callback unchanged", () => {

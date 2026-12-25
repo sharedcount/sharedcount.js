@@ -1,9 +1,10 @@
 # SharedCount jQuery helper
 
 This historical browser plugin adds `jQuery.sharedCount(url, fn)` for a single URL
-lookup. The original helper dates to 2014. Current use in production and support
-for the sample host are unverified. Maintain it for existing integrations. Confirm
-customer demand before expanding browser support or building a replacement.
+lookup. It is in **compatibility-only maintenance mode** for existing integrations.
+The original helper dates to 2014. Current use in production and support for
+the sample host are unverified. Confirm customer demand before expanding
+browser support or building a replacement.
 
 ## Install and use
 
@@ -66,6 +67,10 @@ any valid callback name.
 
 ## Results and errors
 
+SharedCount serves only Facebook and Pinterest. Lookup responses contain data
+for these two providers. The helper passes through any legacy or unknown
+fields from older responses unchanged.
+
 The helper returns the original `jQuery.ajax` result. The success callback
 receives the response data unchanged, including any API error object returned
 with HTTP 200. Check that payload according to your endpoint's contract.
@@ -83,5 +88,8 @@ npm test
 ```
 
 No dependency install, browser, key or network is required. You can also run
-`node --test` directly. See [Architecture](docs/architecture.md) for the wire
+`node --test` directly. The tests replay every response body from the
+[shared v1 fixture corpus](test/fixtures/v1/manifest.json) through the
+lookup helper and check failures at their recorded HTTP statuses.
+See [Architecture](docs/architecture.md) for the wire
 format, compatibility changes, test scope and manual release notes.
