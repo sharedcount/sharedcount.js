@@ -2,6 +2,7 @@
 
 ## Scope and request flow
 
+The helper is in compatibility-only maintenance mode for existing integrations.
 [sharedcount.js](../sharedcount.js) is the entire browser distribution. It
 attaches a two-argument function to the existing global jQuery object. The
 [SharedCount service repository](https://github.com/sharedcount/sharedcount-hetzner)
@@ -56,6 +57,10 @@ straight to jQuery for serialization.
 
 ## Callbacks and failure handling
 
+SharedCount serves only Facebook and Pinterest. The helper forwards lookup
+data for both providers unchanged, along with any unknown fields or legacy
+properties such as `Reddit` from older responses.
+
 In legacy JSONP mode the helper derives `sc_` plus the percent-encoded URL
 with non-word characters removed. It sets `window[name] = fn` and
 `jsonpCallback = name`. jQuery can temporarily install its own receiver,
@@ -88,6 +93,14 @@ flat-field query serialization, parse it once and verify jqXHR identity and
 error forwarding. They simulate jQuery failures directly. A real browser's
 CORS enforcement, script cleanup, timer scheduling and live service behaviour
 remain outside this suite.
+
+The [v1 fixture corpus](../test/fixtures/v1/manifest.json) is shared with the
+Python, PHP and Node SDKs. The stub replays every body as HTTP 200 to check
+that parsed JSON, including API error objects, reaches the callback unchanged.
+Malformed and empty bodies trigger `parsererror`. Cases with non-200 statuses
+also run at their recorded status to verify that only `jqXHR.fail` fires.
+Fixtures from other endpoints test response handling only. The helper still
+makes lookup requests exclusively.
 
 Run `npm run check` and `npm test` from the repository root. The private
 [package manifest](../package.json) has no dependencies. [CI](../.github/workflows/ci.yml)
