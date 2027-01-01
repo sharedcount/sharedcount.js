@@ -5,9 +5,9 @@
 The helper is in compatibility-only maintenance mode for existing integrations.
 [sharedcount.js](../sharedcount.js) is the entire browser distribution. It
 attaches a two-argument function to the existing global jQuery object. The
-[SharedCount service repository](https://github.com/sharedcount/sharedcount-hetzner)
-is separate. There is no server component here. The original implementation
-is commit `24fb9f8` from April 2014. No current first-party embedding or supported
+integrating site supplies the proxy shown in the README. See the [public lookup documentation](https://www.sharedcount.com/api-docs/get-default)
+for the upstream request. The original implementation is commit `24fb9f8`
+from April 2014. No current first-party embedding or supported
 deployment of the sample host has been confirmed.
 
 1. The caller supplies a URL and success callback. A falsy URL selects

@@ -2,9 +2,12 @@
 
 This historical browser plugin adds `jQuery.sharedCount(url, fn)` for a single URL
 lookup. It is in **compatibility-only maintenance mode** for existing integrations.
-The original helper dates to 2014. Current use in production and support for
-the sample host are unverified. Confirm customer demand before expanding
-browser support or building a replacement.
+The original helper dates to 2014. Current production use is unverified.
+Confirm customer demand before expanding browser support or building a replacement.
+
+**Set `jQuery.sharedCount.domain` before the first lookup.** The legacy sample
+host is a placeholder. Use a trusted endpoint that keeps your API key on the
+server.
 
 ## Install and use
 
@@ -14,7 +17,8 @@ build step. The private npm manifest is for development only.
 
 This example assumes a same-origin proxy at `/sharedcount` that parses the query
 once, supplies its own API key and returns JSON. Replace that path with your
-trusted lookup endpoint. The sample host is a placeholder.
+trusted lookup endpoint. Ignore the browser's empty `apikey` field when
+building the upstream request.
 
 ```html
 <script src="/js/jquery.js"></script>
